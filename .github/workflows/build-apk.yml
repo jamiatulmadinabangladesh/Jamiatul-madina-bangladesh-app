@@ -1,0 +1,54 @@
+name: Build Jamiatul Madina APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ "main" ]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+          cache: gradle
+
+      - name: Download & apply app logo from Blogger
+        run: |
+          LOGO_URL="https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEhjhNwuFTtUdzA978FJMy-4nnk7usaHzJuM49IQtO0-YCfXELrVcmWuZx8x7bvgv-ow-9jh-e1DFoUOSR9ho1Oj0dJme2eRaLEugxuunwF5ceXVnEV9klvXUkRgSGwH3gsPO_eGzHO5n-xSBYkzjKWxHGksnIft9ic3hUpFwSoXfPMCbgzJCF4WSimjuIBz/s1254/file_000000001cac8208b12e5dee5463b1b3.png"
+          curl -fsSL "$LOGO_URL" -o logo.png
+          sudo apt-get update -qq && sudo apt-get install -y -qq imagemagick
+          for dir in mipmap-mdpi mipmap-hdpi mipmap-xhdpi mipmap-xxhdpi mipmap-xxxhdpi; do
+            mkdir -p "app/src/main/res/$dir"
+          done
+          convert logo.png -resize 48x48^ -gravity center -extent 48x48 app/src/main/res/mipmap-mdpi/ic_launcher.png
+          convert logo.png -resize 72x72^ -gravity center -extent 72x72 app/src/main/res/mipmap-hdpi/ic_launcher.png
+          convert logo.png -resize 96x96^ -gravity center -extent 96x96 app/src/main/res/mipmap-xhdpi/ic_launcher.png
+          convert logo.png -resize 144x144^ -gravity center -extent 144x144 app/src/main/res/mipmap-xxhdpi/ic_launcher.png
+          convert logo.png -resize 192x192^ -gravity center -extent 192x192 app/src/main/res/mipmap-xxxhdpi/ic_launcher.png
+          cp app/src/main/res/mipmap-xxxhdpi/ic_launcher.png app/src/main/res/mipmap-mdpi/ic_launcher_round.png
+          cp app/src/main/res/mipmap-xxxhdpi/ic_launcher.png app/src/main/res/mipmap-hdpi/ic_launcher_round.png
+          cp app/src/main/res/mipmap-xxxhdpi/ic_launcher.png app/src/main/res/mipmap-xhdpi/ic_launcher_round.png
+          cp app/src/main/res/mipmap-xxxhdpi/ic_launcher.png app/src/main/res/mipmap-xxhdpi/ic_launcher_round.png
+          cp app/src/main/res/mipmap-xxxhdpi/ic_launcher.png app/src/main/res/mipmap-xxxhdpi/ic_launcher_round.png
+
+      - name: Setup Gradle Wrapper
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Build Debug APK
+        run: gradle assembleDebug --no-daemon
+
+      - name: Upload APK Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Jamiatul-Madina-BD-APK
+          path: app/build/outputs/apk/debug/*.apk
